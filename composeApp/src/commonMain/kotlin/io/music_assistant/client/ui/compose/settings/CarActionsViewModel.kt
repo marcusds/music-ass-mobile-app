@@ -6,6 +6,7 @@ import io.music_assistant.client.data.MainDataSource
 import io.music_assistant.client.data.model.client.ItemKind
 import io.music_assistant.client.settings.DefaultClickOption
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.settings.VoiceTrackFollowUp
 import io.music_assistant.client.ui.compose.library.LibraryCategory
 import io.music_assistant.client.ui.compose.library.mergeHiddenCategories
 import io.music_assistant.client.ui.compose.library.reconcileCarTabs
@@ -25,6 +26,11 @@ class CarActionsViewModel(
 
     val playableClickActions = settingsRepository.carPlayableClickActions
     val browsableBulkActions = settingsRepository.carBrowsableBulkActions
+
+    val voiceTrackFollowUp = settingsRepository.voiceTrackFollowUp
+
+    fun saveVoiceTrackFollowUp(followUp: VoiceTrackFollowUp) =
+        settingsRepository.setVoiceTrackFollowUp(followUp)
 
     fun savePlayableClickAction(kind: ItemKind, action: DefaultClickOption) =
         settingsRepository.setCarPlayableClickAction(kind, action)

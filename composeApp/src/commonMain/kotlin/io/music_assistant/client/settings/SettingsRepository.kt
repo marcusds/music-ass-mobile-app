@@ -275,6 +275,20 @@ class SettingsRepository(
         _carTabsConfig.update { config }
     }
 
+    // What plays after a track that a car voice request started. Absent = CONTINUE_QUEUE,
+    // the historic behavior.
+    private val _voiceTrackFollowUp = MutableStateFlow(
+        settings.getStringOrNull(VOICE_TRACK_FOLLOW_UP_KEY)
+            ?.let { runCatching { VoiceTrackFollowUp.valueOf(it) }.getOrNull() }
+            ?: VoiceTrackFollowUp.CONTINUE_QUEUE,
+    )
+    val voiceTrackFollowUp: StateFlow<VoiceTrackFollowUp> = _voiceTrackFollowUp.asStateFlow()
+
+    fun setVoiceTrackFollowUp(followUp: VoiceTrackFollowUp) {
+        settings.putString(VOICE_TRACK_FOLLOW_UP_KEY, followUp.name)
+        _voiceTrackFollowUp.update { followUp }
+    }
+
     // Default click action keyed by item kind then context. JSON map of
     // ItemKind.name -> (ClickContext.name -> DefaultClickAction.name). Absent keys
     // resolve to PLAY_NOW at the call site (= the historic hard-coded behavior), so there's
@@ -816,6 +830,7 @@ class SettingsRepository(
         private const val SERVER_ID_PREFIX = "id_"
         private const val CLIENT_CERTIFICATE_ALIAS_KEY = "client_certificate_alias"
         private const val SERIES_GROUPING_KEY = "library_series_grouping"
+        private const val VOICE_TRACK_FOLLOW_UP_KEY = "car_voice_track_follow_up"
         private val SECRET_STRING_KEYS = listOf(
             "host",
             "webrtc_remote_id",

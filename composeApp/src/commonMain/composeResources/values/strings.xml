@@ -412,6 +412,12 @@
   <string name="settings_car_enqueue_action">Enqueue action</string>
   <string name="settings_car_item_actions">Item actions</string>
   <string name="settings_car_tabs">Tabs</string>
+  <string name="settings_car_voice_follow_up">After a voice-requested song</string>
+  <string name="settings_car_voice_follow_up_explanation">When you ask for one song by voice, choose what plays after it.</string>
+  <string name="settings_car_voice_follow_up_queue">Continue the current queue</string>
+  <string name="settings_car_voice_follow_up_album">Play the rest of the album</string>
+  <string name="settings_car_voice_follow_up_artist">Play more from the artist</string>
+  <string name="settings_car_voice_follow_up_radio">Play similar music (radio)</string>
   <string name="settings_client_certificate">Client certificate (mTLS)</string>
   <string name="settings_client_certificate_choose">Choose</string>
   <string name="settings_client_certificate_clear">Clear</string>

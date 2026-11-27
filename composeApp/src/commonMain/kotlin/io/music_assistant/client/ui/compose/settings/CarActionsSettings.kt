@@ -58,6 +58,19 @@ import musicassistantclient.composeapp.generated.resources.settings_car_dsp
 import musicassistantclient.composeapp.generated.resources.settings_car_enqueue_action
 import musicassistantclient.composeapp.generated.resources.settings_car_item_actions
 import musicassistantclient.composeapp.generated.resources.settings_car_tabs
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.Role
+import io.music_assistant.client.settings.CarPlatform
+import io.music_assistant.client.settings.VoiceTrackFollowUp
+import musicassistantclient.composeapp.generated.resources.settings_car_voice_follow_up
+import musicassistantclient.composeapp.generated.resources.settings_car_voice_follow_up_album
+import musicassistantclient.composeapp.generated.resources.settings_car_voice_follow_up_artist
+import musicassistantclient.composeapp.generated.resources.settings_car_voice_follow_up_explanation
+import musicassistantclient.composeapp.generated.resources.settings_car_voice_follow_up_queue
+import musicassistantclient.composeapp.generated.resources.settings_car_voice_follow_up_radio
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -76,6 +89,7 @@ fun CarSection() {
     var bulkKind by remember { mutableStateOf<ItemKind?>(null) }
     var showTabs by remember { mutableStateOf(false) }
     var showDsp by remember { mutableStateOf(false) }
+    var showVoiceFollowUp by remember { mutableStateOf(false) }
 
     SectionCard {
         SectionTitle(stringResource(Res.string.settings_car))
@@ -88,6 +102,14 @@ fun CarSection() {
             modifier = Modifier.fillMaxWidth(),
             onClick = { showSheet = true },
         ) { Text(stringResource(Res.string.settings_car_item_actions)) }
+        // Only the Android Auto voice path reads this setting; Siri plays through its own path.
+        if (remember { currentCarPlatform() } == CarPlatform.ANDROID_AUTO) {
+            Spacer(Modifier.size(8.dp))
+            OutlinedButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { showVoiceFollowUp = true },
+            ) { Text(stringResource(Res.string.settings_car_voice_follow_up)) }
+        }
         // The car DSP actions save player settings, which needs `config.players.write`.
         if (LocalGrantedScopes.current.canConfigurePlayers) {
             Spacer(Modifier.size(8.dp))
@@ -117,6 +139,58 @@ fun CarSection() {
         )
     }
     if (showDsp) CarDspSettingsDialog { showDsp = false }
+    if (showVoiceFollowUp) CarVoiceFollowUpDialog(viewModel) { showVoiceFollowUp = false }
+}
+
+/** Single-choice dialog for [VoiceTrackFollowUp]; saves on tap. */
+@Composable
+private fun CarVoiceFollowUpDialog(viewModel: CarActionsViewModel, onDismiss: () -> Unit) {
+    val selected by viewModel.voiceTrackFollowUp.collectAsStateWithLifecycle()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.settings_car_voice_follow_up)) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                Text(
+                    text = stringResource(Res.string.settings_car_voice_follow_up_explanation),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                VoiceTrackFollowUp.entries.forEach { option ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = option == selected,
+                                role = Role.RadioButton,
+                                onClick = {
+                                    viewModel.saveVoiceTrackFollowUp(option)
+                                    onDismiss()
+                                },
+                            )
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = option == selected, onClick = null)
+                        Text(
+                            text = stringResource(option.labelRes()),
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
+        },
+    )
+}
+
+private fun VoiceTrackFollowUp.labelRes(): StringResource = when (this) {
+    VoiceTrackFollowUp.CONTINUE_QUEUE -> Res.string.settings_car_voice_follow_up_queue
+    VoiceTrackFollowUp.ALBUM -> Res.string.settings_car_voice_follow_up_album
+    VoiceTrackFollowUp.ARTIST -> Res.string.settings_car_voice_follow_up_artist
+    VoiceTrackFollowUp.RADIO -> Res.string.settings_car_voice_follow_up_radio
 }
 
 /** Bottom sheet listing the configurable action groups; each row opens its dialog. */
