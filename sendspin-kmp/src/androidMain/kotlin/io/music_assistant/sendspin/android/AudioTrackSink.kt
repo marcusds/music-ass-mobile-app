@@ -65,6 +65,7 @@ public class AudioTrackSink(
         }
         val minBuffer = AudioTrack.getMinBufferSize(format.sampleRate, channelMask, encoding)
         check(minBuffer > 0) { "audio configuration not supported by the device ($minBuffer)" }
+        val bufferBytes = bufferSizeBytes(minBuffer, format)
 
         val track = AudioTrack.Builder()
             .setAudioAttributes(MEDIA_ATTRIBUTES)
@@ -75,8 +76,7 @@ public class AudioTrackSink(
                     .setEncoding(encoding)
                     .build(),
             )
-            // 4x minimum absorbs scheduling jitter while keeping the steady-state fill low.
-            .setBufferSizeInBytes(minBuffer * BUFFER_MULTIPLIER)
+            .setBufferSizeInBytes(bufferBytes)
             .setTransferMode(AudioTrack.MODE_STREAM)
             // Not LOW_LATENCY: aptX Adaptive "Auto-adjust" switches codec profile on every foreground
             // change of a low-latency track, which pauses playback (#1141). The extra mixer delay is
@@ -94,9 +94,21 @@ public class AudioTrackSink(
         track.play()
         logger.i {
             "AudioTrack opened: ${format.sampleRate}Hz ${format.channels}ch ${format.bitDepth}bit, " +
-                "buffer ${minBuffer * BUFFER_MULTIPLIER}, performanceMode=${track.performanceMode}"
+                "buffer $bufferBytes (${track.bufferSizeInFrames} frames), performanceMode=${track.performanceMode}"
         }
         return Handle(track, format)
+    }
+
+    /**
+     * From API 31, at least [TARGET_BUFFER_MICROS], so a slow decode (a FLAC frame can take over
+     * 100 ms) does not underrun. It adds no latency, because playback starts at the first frame.
+     * Older versions start only on a full buffer, so they keep 4x the minimum.
+     */
+    private fun bufferSizeBytes(minBuffer: Int, format: SinkFormat): Int {
+        val small = minBuffer * BUFFER_MULTIPLIER
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return small
+        val target = format.sampleRate.toLong() * TARGET_BUFFER_MICROS / MICROS_PER_SECOND * format.bytesPerFrame
+        return maxOf(small.toLong(), target).toInt()
     }
 
     private inner class Handle(private val track: AudioTrack, private val format: SinkFormat) : SinkHandle {
@@ -241,6 +253,8 @@ public class AudioTrackSink(
 
     private companion object {
         const val BUFFER_MULTIPLIER = 4
+        const val TARGET_BUFFER_MICROS = 500_000L
+        const val MICROS_PER_SECOND = 1_000_000L
         const val DUCK_GAIN = 0.2f
         val MEDIA_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
