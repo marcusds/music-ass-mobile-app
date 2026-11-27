@@ -48,6 +48,7 @@ import io.music_assistant.client.data.repository.fetchRecommendationFolders
 import io.music_assistant.client.settings.CarPlatform
 import io.music_assistant.client.settings.DefaultClickOption
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.settings.VoiceTrackFollowUp
 import io.music_assistant.client.settings.carBulkActions
 import io.music_assistant.client.settings.carTapAction
 import io.music_assistant.client.settings.toCarDispatch
@@ -686,13 +687,49 @@ class AutoLibrary(
                 track.artists?.any { it.name.equals(wanted, ignoreCase = true) } == true
             }
         } ?: sr?.tracks?.firstOrNull()
-        val uri = match?.uri
-        if (uri == null) {
+        val track = match?.takeIf { it.uri != null } ?: run {
             androidAutoLog.i { "No track match (refined-by-artist=${artistName != null}) — nothing to play." }
             return
         }
-        androidAutoLog.i { "  → matched track uri=$uri" }
-        playUris(listOf(uri))
+        androidAutoLog.i { "  → matched track uri=${track.uri}" }
+        playVoiceTrack(track)
+    }
+
+    /**
+     * Plays a track that a voice request matched, followed by what the user chose in
+     * Settings → Car ([SettingsRepository.voiceTrackFollowUp]). Each option falls back to
+     * [VoiceTrackFollowUp.CONTINUE_QUEUE] when the track lacks the album or artist it needs.
+     */
+    private suspend fun playVoiceTrack(track: ServerMediaItem) {
+        val uri = track.uri ?: return
+        val followUp = settingsRepository.voiceTrackFollowUp.value
+        androidAutoLog.i { "  → voice track follow-up=$followUp" }
+        when (followUp) {
+            VoiceTrackFollowUp.CONTINUE_QUEUE -> playUris(listOf(uri))
+
+            VoiceTrackFollowUp.ALBUM -> track.album?.uri?.let { albumUri ->
+                androidAutoLog.i { "  → album uri=$albumUri startItem=${track.itemId}" }
+                dispatchToLocalPlayer(listOf(albumUri), QueueOption.REPLACE, startItem = track.itemId)
+            } ?: run {
+                androidAutoLog.i { "  → track has no album — continuing the queue" }
+                playUris(listOf(uri))
+            }
+
+            VoiceTrackFollowUp.ARTIST -> {
+                val others = track.artists?.firstOrNull()?.let { artist ->
+                    sendLogged("Artist.getTracks item_id=${artist.itemId} provider=${artist.provider}") {
+                        Request.Artist.getTracks(artist.itemId, artist.provider)
+                    }?.resultAs<List<ServerMediaItem>>()
+                }?.mapNotNull { it.uri }?.filter { it != uri }?.shuffled().orEmpty()
+                androidAutoLog.i { "  → other artist tracks: ${others.size}" }
+                // The requested track plays first, so the order is shuffled here and not with
+                // the shuffle flag, which would move the requested track too.
+                dispatchToLocalPlayer(listOf(uri) + others, QueueOption.REPLACE)
+            }
+
+            VoiceTrackFollowUp.RADIO ->
+                dispatchToLocalPlayer(listOf(uri), QueueOption.REPLACE, endlessMixMode = true)
+        }
     }
 
     private suspend fun playPlaylist(playlistName: String) {
@@ -742,9 +779,9 @@ class AutoLibrary(
         // Track → Artist → Album → Playlist → Podcast → Radio. Artist match expands to
         // shuffled discography; podcast match plays latest episode; everything else
         // is queued by its own URI.
-        sr.tracks.firstOrNull()?.uri?.let {
-            androidAutoLog.i { "  → picked TRACK uri=$it" }
-            playUris(listOf(it))
+        sr.tracks.firstOrNull()?.takeIf { it.uri != null }?.let {
+            androidAutoLog.i { "  → picked TRACK uri=${it.uri}" }
+            playVoiceTrack(it)
             return
         }
         sr.artists.firstOrNull()?.let {
