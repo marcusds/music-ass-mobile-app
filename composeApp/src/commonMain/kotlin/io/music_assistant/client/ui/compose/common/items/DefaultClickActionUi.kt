@@ -14,6 +14,7 @@ import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.server.PlayMediaSupport
 import io.music_assistant.client.settings.DefaultClickOption
+import io.music_assistant.client.settings.defaultClickOption
 import io.music_assistant.client.ui.compose.common.LocalPlayMediaSupport
 import io.music_assistant.client.ui.compose.settings.DefaultClickActionsViewModel
 import org.koin.compose.viewmodel.koinViewModel
@@ -31,7 +32,7 @@ data class ClickActionConfig(
     fun actionFor(item: AppMediaItem): DefaultClickOption {
         val ctx = context ?: return DefaultClickOption.PLAY_NOW
         val kind = item.itemKind() ?: return DefaultClickOption.PLAY_NOW
-        return prefs[kind]?.get(ctx) ?: DefaultClickOption.PLAY_NOW
+        return prefs[kind]?.get(ctx) ?: defaultClickOption(kind, ctx)
     }
 
     /** The concrete action a tap performs for [item], or null when it isn't playable. */

@@ -48,3 +48,12 @@ enum class DefaultClickOption {
         }
     }
 }
+
+/**
+ * The action of a tap when the user chose none. A track on an album page plays the album from
+ * that track, so the rest of the album follows it. Everything else plays the item alone.
+ */
+fun defaultClickOption(kind: ItemKind, context: ClickContext): DefaultClickOption = when {
+    kind == ItemKind.TRACK && context == ClickContext.ALBUM -> DefaultClickOption.PLAY_FROM_HERE
+    else -> DefaultClickOption.PLAY_NOW
+}

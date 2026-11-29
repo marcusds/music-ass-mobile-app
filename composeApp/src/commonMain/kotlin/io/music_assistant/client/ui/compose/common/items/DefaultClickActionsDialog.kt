@@ -21,6 +21,7 @@ import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.ItemKind
 import io.music_assistant.client.data.model.client.appearsIn
 import io.music_assistant.client.settings.DefaultClickOption
+import io.music_assistant.client.settings.defaultClickOption
 import io.music_assistant.client.ui.compose.settings.DefaultClickActionsViewModel
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.clickctx_album
@@ -65,11 +66,11 @@ fun DefaultClickActionsDialog(itemKind: ItemKind, onDismiss: () -> Unit) {
 
     val contexts = remember(itemKind) { ClickContext.entries.filter { itemKind.appearsIn(it) } }
 
-    // Local working copy; missing keys default to PLAY_NOW (the historic behavior).
+    // Local working copy; missing keys get the default of their context.
     val selection = remember(itemKind) {
         mutableStateMapOf<ClickContext, DefaultClickOption>().apply {
             val saved = stored[itemKind].orEmpty()
-            contexts.forEach { put(it, saved[it] ?: DefaultClickOption.PLAY_NOW) }
+            contexts.forEach { put(it, saved[it] ?: defaultClickOption(itemKind, it)) }
         }
     }
 
@@ -98,7 +99,7 @@ fun DefaultClickActionsDialog(itemKind: ItemKind, onDismiss: () -> Unit) {
                         ActionDropdown(
                             context = ctx,
                             options = options,
-                            selected = selection[ctx] ?: DefaultClickOption.PLAY_NOW,
+                            selected = selection[ctx] ?: defaultClickOption(itemKind, ctx),
                             onSelect = { selection[ctx] = it },
                             modifier = Modifier.weight(1f),
                         )

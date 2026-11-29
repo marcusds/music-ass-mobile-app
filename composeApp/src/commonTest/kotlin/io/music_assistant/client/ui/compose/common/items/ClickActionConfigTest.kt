@@ -29,6 +29,20 @@ class ClickActionConfigTest {
     }
 
     @Test
+    fun `a track on an album page plays the album from that track by default`() {
+        val config = ClickActionConfig(context = ClickContext.ALBUM, prefs = emptyMap())
+        assertEquals(DefaultClickOption.PLAY_FROM_HERE, config.actionFor(testTrack()))
+        assertEquals(ItemAction.PlayFromHere, config.effectiveActionFor(testTrack()))
+    }
+
+    @Test
+    fun `a stored choice for album tracks beats the default`() {
+        val prefs = mapOf(ItemKind.TRACK to mapOf(ClickContext.ALBUM to DefaultClickOption.PLAY_NOW))
+        val config = ClickActionConfig(context = ClickContext.ALBUM, prefs = prefs)
+        assertEquals(DefaultClickOption.PLAY_NOW, config.actionFor(testTrack()))
+    }
+
+    @Test
     fun `populated lookup hit is returned`() {
         val config = ClickActionConfig(context = ClickContext.SEARCH, prefs = trackSearchAddToQueue)
         assertEquals(DefaultClickOption.ADD_TO_QUEUE, config.actionFor(testTrack()))

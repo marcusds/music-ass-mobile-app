@@ -124,7 +124,8 @@ actual class PlatformFeature {
   beginning" for a podcast episode with progress only, because the server resets the resume point of an episode
   and not of an audiobook. "Play from here to latest" is `PlayFromHere` in `ClickContext.PODCAST`, the episodes
   tab of a podcast. The car bulk action `PLAY_SHUFFLED` has no schema gate, so a server before the flag plays
-  the container in order.
+  the container in order. A tap with no stored choice gets `defaultClickOption(kind, context)`: a track on an
+  album page plays the album from that track ("Play from here"), and every other tap plays the item alone.
 - **Play deep link**: `musicassistant://app/play?uri=<uri>` and `https://www.music-assistant.io/app/play?uri=<uri>`
   play a media item. `uri` is a Music Assistant media uri, for example `library://radio/12`. `player` is optional.
   It takes a player id, a player name, or `local` for the built-in player of the device. Without it, the link

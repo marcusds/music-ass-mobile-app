@@ -290,8 +290,7 @@ class SettingsRepository(
 
     // Default click action keyed by item kind then context. JSON map of
     // ItemKind.name -> (ClickContext.name -> DefaultClickAction.name). Absent keys
-    // resolve to PLAY_NOW at the call site (= the historic hard-coded behavior), so there's
-    // nothing to migrate.
+    // resolve to defaultClickOption at the call site, so there's nothing to migrate.
     private val _defaultClickActions = MutableStateFlow(loadDefaultClickActions())
     val defaultClickActions = _defaultClickActions.asStateFlow()
 
