@@ -134,7 +134,9 @@ App Actions is the **classic Google Assistant** mechanism.
 
 Gemini replaced the classic Google Assistant on Android in September 2026. Gemini does not read App Actions built-in intents. Ask Gemini to "play <something> on Music Assistant" and it answers that the app is not supported by its tools. No `VoiceDispatch` log line appears, because the intent never leaves Google.
 
-**This app cannot fix that.** Gemini routes media to a Google-side partner list of connected apps. At the time of writing that list holds iHeartRadio, Pandora and Spotify. The successor developer API, AppFunctions, is in a private preview for trusted testers. No manifest entry, capability declaration or session flag adds an app to the list. Do not accept a bug report that says the app must declare something to appear there.
+**No manifest change fixes that.** Gemini routes "play X" on the phone to a Google-side list of connected apps. At the time of writing, the music entries are YouTube Music, Spotify, iHeartRadio and Pandora. No intent filter, `queries` entry, capability declaration or session flag adds an app to that list. The app already declares everything the media-app guide asks for: an exported `MediaBrowserService`, a `MEDIA_PLAY_FROM_SEARCH` filter, `ACTION_PLAY_FROM_SEARCH` in every playback state, and the transport actions. `VoiceEntryPointsRobolectricTest` pins the manifest part. Do not accept a bug report that says the app must declare something to appear there.
+
+The only developer route into Gemini on the phone is **AppFunctions** (Android 16 and newer). It is an experimental API. Gemini calls the functions of an app only after the app is registered in Google Connected Console as an "Android MCP" connected app. That needs access to the Connected Apps Platform developer preview (an application), a Play app in the same developer account, and an app bundle uploaded to a Play test track. Until the Play production release, only the listed testers see the connected app, and only on the submitted build. A sideloaded or GitHub build cannot use it, and a fork needs its own Play app and preview access. The app has no AppFunctions today. Adding them is work for the owner of the Play listing. Sources: [AppFunctions overview](https://developer.android.com/ai/appfunctions), [Create and manage Connected Apps](https://developer.android.com/ai/appfunctions/create-manage-connected-apps).
 
 Keep the App Actions declaration. It costs nothing, it still works on a device where the classic Assistant survives, and it is the entry point for the `adb` tests in Section 5.
 
@@ -142,10 +144,18 @@ Keep the App Actions declaration. It costs nothing, it still works on a device w
 
 | Surface | Command | Status |
 |---|---|---|
-| Android Auto (car or DHU) | "play Radiohead" | Works. Uses the browser service and the media session, not App Actions. |
+| Android Auto (car or DHU), Gemini or Assistant | "play Radiohead" | Works. Uses the browser service and the media session, not App Actions. Google states that its media-app guidance applies to Gemini in Android Auto ([Google Assistant and media apps](https://developer.android.com/media/implement/assistant)). |
 | Gemini or Assistant, transport control | "pause", "next", "resume" | Works while the app has a session. The session advertises `ACTION_PLAY_FROM_SEARCH` and the other transport actions in every state, including the idle state. |
 | Gemini, phone | "play X on Music Assistant" | Refused by Gemini. Not fixable in the app. |
 | Classic Google Assistant, phone | "play X on Music Assistant" | Works where the classic Assistant is still installed. |
+
+### Test with Gemini on a phone
+
+1. Start a track in the app, so the media session is active.
+2. Run `adb logcat -v time VoiceDispatch:V AndroidAuto:V SharedSession:V '*:S'`.
+3. Say "Hey Google, pause", then "resume", "next" and "previous". Expect each command to change the playback of the current player. No `VoiceDispatch` line appears, because Gemini uses the media session directly.
+4. Say "Hey Google, play Radiohead on Music Assistant". Expect Gemini to refuse or to offer a connected app. No `VoiceDispatch` line appears. That is the limit above, not a defect.
+5. To check the app side of the play path without Gemini, use the `adb` commands in Section 5.
 
 ### User-side enablement for the classic Assistant
 
@@ -287,3 +297,4 @@ Open an issue at [music-assistant/mobile-app](https://github.com/music-assistant
 | MediaSession ownership (AA vs notification) | `androidApp/src/main/kotlin/io/music_assistant/client/services/SharedMediaSessionManager.kt` |
 | Foreground audio host (post-playback) | `androidApp/src/main/kotlin/io/music_assistant/client/services/MainMediaPlaybackService.kt` |
 | Manifest registrations | `androidApp/src/main/AndroidManifest.xml` |
+| Voice entry-point contract test | `androidApp/src/test/kotlin/io/music_assistant/client/VoiceEntryPointsRobolectricTest.kt` |
