@@ -67,6 +67,7 @@ import io.music_assistant.client.data.model.client.activeItemId
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.items.image
+import io.music_assistant.client.imageloader.ArtworkSizeClass
 import io.music_assistant.client.imageloader.rememberArtworkRequest
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.MenuItem
@@ -487,7 +488,10 @@ fun Queue(
                                                     .clip(RoundedCornerShape(size = 4.dp)),
                                                 placeholder = placeholder,
                                                 fallback = placeholder,
-                                                model = rememberArtworkRequest(item.track.image(ImageType.THUMB)?.url),
+                                                model = rememberArtworkRequest(
+                                                    item.track.image(ImageType.THUMB)?.url,
+                                                    ArtworkSizeClass.THUMBNAIL,
+                                                ),
                                                 contentDescription = null,
                                                 contentScale = ContentScale.Crop,
                                             )
