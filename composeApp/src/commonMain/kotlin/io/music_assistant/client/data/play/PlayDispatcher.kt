@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.client.RepeatMode
+import io.music_assistant.client.utils.HasConnectionData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -84,7 +85,7 @@ class PlayDispatcher(
                 val next = takeNext(queueId) ?: return
                 beforeSend(queueId)
                 if (next.playsAudiobook) disableRepeat(queueId)
-                apiClient.sendRequest(next.toRequest())
+                apiClient.sendRequest(next.toPlayMediaRequest(schemaVersion(next)))
                     .onFailure { log.w(it) { "play_media failed for $next: ${it.message}" } }
             }
         } catch (e: Throwable) {
@@ -118,13 +119,8 @@ class PlayDispatcher(
         return next
     }
 
-    private fun PlayRequest.toRequest() = Request.Library.play(
-        media = media,
-        queueOrPlayerId = queueOrPlayerId,
-        option = option,
-        endlessMixMode = endlessMixMode,
-        startItem = startItem,
-        shuffle = shuffle,
-        startFromBeginning = startFromBeginning,
-    )
+    /** Reads the session only for an endless mix, the one request whose wire depends on it. */
+    private fun schemaVersion(request: PlayRequest): Int? =
+        request.takeIf { it.endlessMixMode }
+            ?.let { (apiClient.sessionState.value as? HasConnectionData)?.serverInfo?.schemaVersion }
 }
